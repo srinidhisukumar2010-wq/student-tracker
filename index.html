@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Student Tracker</title>
+<title>Student Tracker for Washington High School</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/classroom.css">
 <link rel="stylesheet" href="css/dialogs.css">
+<link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/reports.css">
 </head>
 <body>
 <header>
-  <h1>Student Tracker</h1>
+  <h1>Student Tracker for Washington High School</h1>
+  <button id="chatOpen" aria-expanded="false" aria-controls="chat">Ask a question</button>
   <nav id="views" aria-label="Area">
     <button id="viewAttend">Attendance</button>
     <button id="viewReport">Reports</button>
@@ -55,6 +57,11 @@
       <label>Rows <input id="rows" class="num" type="number" min="1" max="12"></label>
       <label>Desks per row <input id="cols" class="num" type="number" min="1" max="12"></label>
       <button id="add" class="main push">Add students</button>
+    </div>
+    <div class="bar">
+      <button id="shuffle">Shuffle seats</button>
+      <button id="apart">Keep students apart</button>
+      <button id="unshuffle" hidden>Undo shuffle</button>
     </div>
     <div class="bar" id="pickedBar" hidden>
       <label>Student name <input id="studentName" maxlength="60"></label>
@@ -107,6 +114,8 @@
     </div>
   </section>
 </main>
+
+<footer class="noprint">By: Srinidhi Sukumar</footer>
 
 <dialog id="addDialog" aria-labelledby="addTitle">
   <h2 id="addTitle">Add students</h2>
@@ -163,6 +172,31 @@
   <div class="tableWrap" id="alertList"></div>
   <div class="bar"><button data-close>Close</button></div>
 </dialog>
+<dialog id="apartDialog" aria-labelledby="apartTitle">
+  <h2 id="apartTitle"></h2>
+  <p class="help">Shuffling will not put these students next to each other, in front or behind, or diagonally.</p>
+  <div class="bar" id="apartForm">
+    <select id="apartA" aria-label="First student"></select>
+    <span>and</span>
+    <select id="apartB" aria-label="Second student"></select>
+    <button id="apartAdd">Add pair</button>
+  </div>
+  <p id="apartMsg" role="status"></p>
+  <div class="tableWrap" id="apartList"></div>
+  <div class="bar"><button data-close class="main">Done</button></div>
+</dialog>
+<section id="chat" aria-labelledby="chatTitle" hidden>
+  <div id="chatHead">
+    <h2 id="chatTitle">Ask a question</h2>
+    <button id="chatClear">Clear</button>
+    <button id="chatClose">Close</button>
+  </div>
+  <div id="chatLog" role="log" tabindex="0" aria-label="Questions and answers"></div>
+  <form id="chatForm">
+    <input id="chatInput" autocomplete="off" maxlength="300" aria-label="Your question" placeholder="Who is absent today?">
+    <button class="main">Ask</button>
+  </form>
+</section>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -192,7 +226,8 @@ function valid(d) {
     isObj(c) && typeof c.name === 'string' && isSize(c.rows) && isSize(c.cols) && Array.isArray(c.students) &&
     c.students.every(s => isObj(s) && typeof s.id === 'string' && typeof s.name === 'string' && ['string', 'undefined'].includes(typeof s.email) &&
       (s.seat === null || (Array.isArray(s.seat) && s.seat.length === 2 && s.seat.every(Number.isInteger)))) &&
-    (c.handled === undefined || isObj(c.handled)) && isObj(c.days) && Object.entries(c.days).every(([d, r]) => /^\d{4}-\d\d-\d\d$/.test(d) && isObj(r) && isObj(r.marks) &&
+    (c.handled === undefined || isObj(c.handled)) &&
+    (c.apart === undefined || (Array.isArray(c.apart) && c.apart.every(p => Array.isArray(p) && p.length === 2 && p.every(x => typeof x === 'string')))) && isObj(c.days) && Object.entries(c.days).every(([d, r]) => /^\d{4}-\d\d-\d\d$/.test(d) && isObj(r) && isObj(r.marks) &&
       (r.reasons === undefined || (isObj(r.reasons) && Object.values(r.reasons).every(x => typeof x === 'string'))) &&
       Object.values(r.marks).every(m => Object.hasOwn(LABEL, m))));
 }
@@ -351,6 +386,11 @@ function render() {
     const al = alertRule();
     $('alOn').checked = al.on; $('alLimit').value = al.limit; $('alKind').value = al.kind; $('alPeriod').value = al.period;
     $('alLimit').disabled = $('alKind').disabled = $('alPeriod').disabled = !al.on;
+    const pairs = apartPairs().length;
+    $('shuffle').disabled = active().filter(s => s.seat).length < 2;
+    $('apart').disabled = active().length < 2;
+    $('apart').textContent = pairs ? `Keep students apart (${plural(pairs, 'pair')})` : 'Keep students apart';
+    $('unshuffle').hidden = !lastShuffle();
     const p = c.students.find(s => s.id === picked);
     $('pickedBar').hidden = !p;
     if (p) { $('studentName').value = p.name; $('studentEmail').value = p.email || ''; $('unseat').disabled = !p.seat; }
@@ -414,6 +454,88 @@ function move(id, seat) {
   picked = null;
   save(); render();
 }
+/* ---------- seat shuffle ---------- */
+const apartPairs = () => (cls().apart || []).filter(p => p.every(id => active().some(s => s.id === id)));
+const nextTo = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) <= 1;
+const seatMap = () => JSON.stringify(active().map(s => [s.id, s.seat]));
+/* Undo is offered only while the chart is still exactly as the shuffle left it. */
+const shuffles = [];
+function lastShuffle() {
+  const x = shuffles[shuffles.length - 1];
+  return x && x.id === cls().id && x.after === seatMap() ? x : null;
+}
+/* Students trade the desks already in use, so gaps in the room stay where they are.
+   Returns a list of seats in the same order as `people`, or null if the pairs cannot be kept apart. */
+function shuffledSeats(people, pairs) {
+  const at = new Map(people.map((s, i) => [s.id, i]));
+  const rules = pairs.map(p => p.map(id => at.get(id))).filter(p => p.every(i => i !== undefined));
+  const broken = seats => rules.filter(([a, b]) => nextTo(seats[a], seats[b]));
+  const old = JSON.stringify(people.map(s => s.seat));
+  const rnd = n => Math.floor(Math.random() * n);
+  for (let round = 0; round < 60; round++) {
+    const seats = people.map(s => s.seat);
+    for (let i = seats.length - 1; i > 0; i--) { const j = rnd(i + 1); [seats[i], seats[j]] = [seats[j], seats[i]]; }
+    let bad = broken(seats);
+    // Move one student of a broken pair at a time, keeping swaps that do not make things worse.
+    for (let step = 0; bad.length && step < 400; step++) {
+      const i = bad[rnd(bad.length)][rnd(2)], j = rnd(seats.length);
+      [seats[i], seats[j]] = [seats[j], seats[i]];
+      const now = broken(seats);
+      if (now.length <= bad.length) bad = now; else [seats[i], seats[j]] = [seats[j], seats[i]];
+    }
+    if (!bad.length && JSON.stringify(seats) !== old) return seats;
+  }
+  return null;
+}
+$('shuffle').onclick = () => {
+  const people = active().filter(s => s.seat), before = seatMap(), seats = shuffledSeats(people, apartPairs());
+  if (!seats) return toast('Could not find a new chart that keeps every pair apart. Nothing was moved. Try removing a pair or spreading out the desks.', 8000);
+  people.forEach((s, i) => s.seat = [...seats[i]]);
+  shuffles.push({ id: cls().id, before, after: seatMap() });
+  picked = null; save(); render();
+  toast('Seats shuffled. Use Undo shuffle to go back.');
+};
+$('unshuffle').onclick = () => {
+  const x = lastShuffle();
+  if (!x) return render();
+  const old = new Map(JSON.parse(x.before));
+  active().forEach(s => s.seat = old.get(s.id));
+  shuffles.pop();
+  picked = null; save(); render();
+  $('shuffle').focus();
+  toast('The seats are back as they were.');
+};
+function drawApart() {
+  const name = id => active().find(s => s.id === id).name, pairs = apartPairs();
+  $('apartList').replaceChildren(...(pairs.length ? pairs.map(p => {
+    const row = el('div', 'row'), b = el('button', '', 'Remove');
+    b.setAttribute('aria-label', `Remove ${name(p[0])} and ${name(p[1])}`);
+    b.onclick = () => { cls().apart = cls().apart.filter(x => x !== p); save(); drawApart(); $('apartA').focus(); };
+    row.append(el('span', 'who', `${name(p[0])} and ${name(p[1])}`), b);
+    return row;
+  }) : [el('p', 'help', 'No pairs yet.')]));
+}
+$('apart').onclick = () => {
+  $('apartTitle').textContent = `Keep apart in ${cls().name}`;
+  const list = [['', 'Choose a student'], ...active().map(s => [s.id, s.name]).sort((a, b) => a[1].localeCompare(b[1]))];
+  options($('apartA'), list); options($('apartB'), list);
+  $('apartA').value = $('apartB').value = '';
+  $('apartMsg').textContent = '';
+  drawApart();
+  $('apartDialog').showModal();
+};
+$('apartAdd').onclick = () => {
+  const a = $('apartA').value, b = $('apartB').value;
+  const problem = !a || !b || a === b ? 'Choose two different students.' : apartPairs().some(p => p.includes(a) && p.includes(b)) ? 'That pair is already on the list.' : '';
+  $('apartMsg').textContent = problem;
+  if (problem) return;
+  (cls().apart ||= []).push([a, b]);
+  save();
+  $('apartB').value = '';
+  drawApart();
+};
+$('apartDialog').addEventListener('close', render);
+
 function freeSeat() {
   const c = cls(), used = new Set(active().filter(s => s.seat).map(s => s.seat.join()));
   for (let y = 0; y < 12; y++) for (let x = 0; x < c.cols; x++)
@@ -578,6 +700,7 @@ $('remove').onclick = () => {
   if (!confirm(`Remove ${s.name} from ${c.name}? Their past attendance is kept.`)) return;
   if (Object.values(c.days).some(r => r.marks[s.id])) { s.removed = true; s.seat = null; }
   else c.students = c.students.filter(x => x !== s);
+  if (c.apart) c.apart = c.apart.filter(p => !p.includes(s.id));
   picked = null; save(); render();
 };
 $('submit').onclick = () => {
@@ -897,5 +1020,6 @@ addEventListener('storage', e => { if (e.key === KEY || e.key === null) { canSav
 render();
 if (!canSave) toast('The saved data could not be read. It has been left untouched. Restore a backup to continue.', 12000);
 </script>
+<script src="js/chat.js"></script>
 </body>
 </html>

@@ -1,0 +1,104 @@
+/* The Ask a question window. */
+
+#chat {
+  position: fixed;
+  z-index: 10;
+  right: 20px;
+  bottom: 20px;
+  width: min(400px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 40px));
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px #0004;
+  overflow: hidden;
+}
+
+#chatHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  background: var(--board);
+  color: var(--chalk);
+}
+
+#chatHead h2 {
+  margin: 0 auto 0 0;
+  font-size: 1.05rem;
+}
+
+#chatHead button {
+  background: none;
+  border-color: #ffffff66;
+  padding: 4px 10px;
+}
+
+#chatHead button:focus-visible {
+  outline-color: #fff;
+}
+
+#chatLog {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.msg {
+  width: fit-content;
+  max-width: 92%;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--page);
+  overflow-wrap: anywhere;
+}
+
+.msg.me {
+  margin-left: auto;
+  background: var(--excused-bg);
+}
+
+.msg p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.msg ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.choices button {
+  padding: 5px 10px;
+  text-align: left;
+  font-size: .92rem;
+}
+
+#chatForm {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+
+#chatInput {
+  flex: 1;
+  min-width: 0;
+}
+
+@media print {
+  #chat {
+    display: none;
+  }
+}

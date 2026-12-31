@@ -106,3 +106,18 @@ dialog .bar {
   margin-left: auto;
   color: var(--soft);
 }
+
+#apartForm {
+  justify-content: flex-start;
+}
+
+#apartForm select {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+#apartMsg {
+  min-height: 1.45em;
+  margin: 6px 0;
+  color: var(--absent);
+}
