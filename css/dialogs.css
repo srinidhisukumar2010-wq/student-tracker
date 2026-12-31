@@ -1,0 +1,108 @@
+/* Pop-up windows: email, reasons, alerts, totals and past days. */
+
+.fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+#reasonDialog,
+#alertDialog {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.row .who {
+  flex: 1 1 150px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.row .who small {
+  display: block;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.row input[list] {
+  flex: 2 1 220px;
+  min-width: 0;
+}
+
+#totalsDialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+#emailDialog {
+  width: min(640px, calc(100vw - 32px));
+}
+
+#emMsg {
+  color: var(--absent);
+  margin: 6px 0;
+}
+
+#totalsBody button {
+  padding: 3px 10px;
+}
+
+.tableWrap {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+dialog {
+  width: min(520px, calc(100vw - 32px));
+  border: 0;
+  border-radius: 12px;
+  padding: 22px;
+  color: inherit;
+  box-shadow: 0 20px 60px #0005;
+}
+
+dialog::backdrop {
+  background: #14201b88;
+}
+
+dialog textarea {
+  width: 100%;
+  min-height: 200px;
+  resize: vertical;
+}
+
+dialog .bar {
+  margin: 14px 0 0;
+  justify-content: flex-end;
+}
+
+#dayList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow: auto;
+}
+
+#dayList button {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+#dayList span:last-child {
+  margin-left: auto;
+  color: var(--soft);
+}

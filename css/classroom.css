@@ -1,0 +1,219 @@
+/* The seating chart, desks and the absent-name box. */
+
+.editing #board {
+  background: #3a4656;
+}
+
+.typebox {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 460px;
+}
+
+.typebox input {
+  width: 100%;
+}
+
+#suggest {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: 0 8px 22px #0003;
+}
+
+#suggest li {
+  padding: 7px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+#suggest li:hover,
+#suggest li[aria-selected="true"] {
+  background: #dfe7e1;
+}
+
+#typeMsg {
+  min-height: 1.45em;
+  margin: -6px 0 8px;
+  color: var(--absent);
+}
+
+#board {
+  background: var(--board);
+  color: var(--chalk);
+  border-radius: 8px;
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+  margin-bottom: 22px;
+}
+
+#board strong {
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+#board .where {
+  margin-left: auto;
+  opacity: .85;
+  font-size: .9rem;
+}
+
+.scroll {
+  overflow-x: auto;
+  padding: 4px;
+  margin: 0 -4px;
+}
+
+#room {
+  display: grid;
+  gap: 12px;
+}
+
+.seat {
+  min-height: 82px;
+  border-radius: 9px;
+}
+
+.empty {
+  width: 100%;
+  border: 1px dashed transparent;
+  background: none;
+  padding: 0;
+  color: var(--soft);
+  font-size: .85rem;
+}
+
+.editing .empty {
+  border-color: #9aa69f;
+}
+
+.desk {
+  width: 100%;
+  padding: 8px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.desk .name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.desk .mark {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+  min-height: 1em;
+}
+
+.desk .word {
+  font-size: .8rem;
+  color: var(--soft);
+}
+
+.desk.present {
+  background: var(--present-bg);
+  border-color: var(--present);
+}
+
+.desk.present :is(.mark, .word) {
+  color: var(--present);
+}
+
+.desk.absent {
+  background: var(--absent-bg);
+  border-color: var(--absent);
+}
+
+.desk.absent :is(.mark, .word) {
+  color: var(--absent);
+}
+
+.desk.excused {
+  background: var(--excused-bg);
+  border-color: var(--excused);
+}
+
+.desk.excused :is(.mark, .word) {
+  color: var(--excused);
+}
+
+.desk.late {
+  background: var(--late-bg);
+  border-color: var(--late);
+}
+
+.desk.late :is(.mark, .word) {
+  color: var(--late);
+}
+
+.editing .desk {
+  cursor: grab;
+}
+
+.desk.picked {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px #1f5fc444;
+}
+
+.over {
+  outline: 3px solid var(--focus);
+}
+
+#tray {
+  margin: 24px 0;
+  padding: 14px;
+  border: 1px dashed #9aa69f;
+  border-radius: 9px;
+}
+
+#trayList {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+
+#blank {
+  text-align: center;
+  padding: 40px 0;
+}
+
+#submit {
+  padding: 10px 20px;
+}
+
+.desk .total {
+  font-size: .78rem;
+  color: var(--soft);
+}
+
+#alerts.on {
+  background: var(--late-bg);
+  border-color: var(--late);
+  color: var(--late);
+  font-weight: 700;
+}
+
+.desk .flag {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--ink);
+}

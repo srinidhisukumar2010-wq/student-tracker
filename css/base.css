@@ -1,0 +1,224 @@
+/* Colors, buttons, form fields, tabs and page layout. Change a color here and it changes everywhere. */
+
+:root {
+  --page: #edf0ec;
+  --card: #fff;
+  --ink: #1d2723;
+  --soft: #5a6660;
+  --line: #cdd4cf;
+  --board: #23463b;
+  --chalk: #f3f6ef;
+  --present: #1d7446;
+  --present-bg: #e4f3e9;
+  --absent: #b3261e;
+  --absent-bg: #fbe6e3;
+  --excused: #2a5a9c;
+  --excused-bg: #e5edf8;
+  --late: #855000;
+  --late-bg: #fdf0d2;
+  --focus: #1f5fc4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.45 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+main,
+header {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 18px;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0 auto 0 0;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 8px;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 13px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--soft);
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+button.main {
+  background: var(--board);
+  border-color: var(--board);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.danger {
+  color: var(--absent);
+}
+
+input,
+textarea {
+  background: var(--card);
+  border: 1px solid #87938c;
+  border-radius: 7px;
+  padding: 7px 10px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+
+#tabs button[aria-current="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 600;
+}
+
+#tabs small {
+  margin-left: 6px;
+  font-weight: 700;
+}
+
+#views {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #dbe1dc;
+  border-radius: 10px;
+}
+
+#views button {
+  background: none;
+  border-color: transparent;
+}
+
+#views button[aria-current="true"] {
+  background: var(--card);
+  font-weight: 600;
+  box-shadow: 0 1px 3px #0003;
+}
+
+#backupBox {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+select {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid #87938c;
+  border-radius: 7px;
+  padding: 7px 10px;
+  max-width: 100%;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.push {
+  margin-left: auto;
+}
+
+.help {
+  color: var(--soft);
+  margin: 0 0 14px;
+}
+
+.num {
+  width: 4.5em;
+}
+
+main {
+  padding-bottom: 80px;
+}
+
+#alertBox {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 7px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  max-width: calc(100vw - 32px);
+}

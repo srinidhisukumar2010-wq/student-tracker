@@ -1,0 +1,99 @@
+/* The Reports area and how it prints. Keep this one last. */
+
+.reporting main > :not(#report) {
+  display: none;
+}
+
+#report {
+  margin-top: 18px;
+}
+
+#report h2 {
+  font-size: 1.3rem;
+  margin: 0 0 4px;
+}
+
+#report h3 {
+  font-size: 1.15rem;
+  margin: 32px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--board);
+}
+
+#report .sheet {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  break-inside: avoid;
+}
+
+#report h4 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+#report h4 span {
+  font-weight: 400;
+  color: var(--soft);
+  margin-left: 10px;
+}
+
+#report p {
+  margin: 0 0 12px;
+  color: var(--soft);
+}
+
+#report .sheet p {
+  margin: 0;
+}
+
+#report .names th:nth-child(1) {
+  width: 26%;
+}
+
+#report .names th:nth-child(n+2):nth-child(-n+4) {
+  width: 90px;
+}
+
+#report .names :is(th, td):last-child {
+  text-align: left;
+  padding-left: 28px;
+}
+
+#report tr:last-child td {
+  border-bottom: 0;
+}
+
+#report .sum {
+  font-weight: 700;
+}
+
+/* Printing: only the report itself, on white paper. */
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .noprint,
+  header,
+  #toast {
+    display: none !important;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  #report .sheet {
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  #report h3 {
+    break-after: avoid;
+  }
+}
