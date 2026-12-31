@@ -1,0 +1,8 @@
+# Student data: never upload these
+*.json
+*.csv
+*.xlsx
+*.numbers
+*.pdf
+
+.DS_Store

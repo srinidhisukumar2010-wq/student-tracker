@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Tracker</title>
+<style>
+:root {
+  --page: #edf0ec; --card: #fff; --ink: #1d2723; --soft: #5a6660; --line: #cdd4cf;
+  --board: #23463b; --chalk: #f3f6ef;
+  --present: #1d7446; --present-bg: #e4f3e9;
+  --absent: #b3261e; --absent-bg: #fbe6e3;
+  --excused: #2a5a9c; --excused-bg: #e5edf8;
+  --late: #855000; --late-bg: #fdf0d2;
+  --focus: #1f5fc4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+main, header { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 18px; }
+h1 { font-size: 1.25rem; margin: 0 auto 0 0; }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--soft); }
+button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--board); border-color: var(--board); color: #fff; font-weight: 600; }
+button.danger { color: var(--absent); }
+input, textarea { background: var(--card); border: 1px solid #87938c; border-radius: 7px; padding: 7px 10px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+#tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+#tabs button[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+#tabs small { margin-left: 6px; font-weight: 700; }
+
+#views { display: flex; gap: 4px; padding: 4px; background: #dbe1dc; border-radius: 10px; }
+#views button { background: none; border-color: transparent; }
+#views button[aria-current="true"] { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px #0003; }
+.editing #board { background: #3a4656; }
+#backupBox { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+select { font: inherit; color: inherit; background: var(--card); border: 1px solid #87938c; border-radius: 7px; padding: 7px 10px; max-width: 100%; }
+.reporting main > :not(#report) { display: none; }
+#report { margin-top: 18px; }
+#report h2 { font-size: 1.3rem; margin: 0 0 4px; }
+#report h3 { font-size: 1.15rem; margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--board); }
+#report .sheet { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; margin-bottom: 14px; overflow-x: auto; break-inside: avoid; }
+#report h4 { margin: 0 0 6px; font-size: 1rem; }
+#report h4 span { font-weight: 400; color: var(--soft); margin-left: 10px; }
+#report p { margin: 0 0 12px; color: var(--soft); }
+#report .sheet p { margin: 0; }
+#report .names th:nth-child(1) { width: 26%; }
+#report .names th:nth-child(n+2):nth-child(-n+4) { width: 90px; }
+#report .names :is(th, td):last-child { text-align: left; padding-left: 28px; }
+#report tr:last-child td { border-bottom: 0; }
+#report .sum { font-weight: 700; }
+@media print {
+  body { background: #fff; }
+  .noprint, header, #toast { display: none !important; }
+  main { max-width: none; padding: 0; }
+  #report .sheet { border-radius: 0; overflow: visible; }
+  #report h3 { break-after: avoid; }
+}
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.push { margin-left: auto; }
+.typebox { position: relative; flex: 1 1 280px; max-width: 460px; }
+.typebox input { width: 100%; }
+#suggest { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 8px 22px #0003; }
+#suggest li { padding: 7px 9px; border-radius: 5px; cursor: pointer; }
+#suggest li:hover, #suggest li[aria-selected="true"] { background: #dfe7e1; }
+#typeMsg { min-height: 1.45em; margin: -6px 0 8px; color: var(--absent); }
+
+#board { background: var(--board); color: var(--chalk); border-radius: 8px; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; margin-bottom: 22px; }
+#board strong { font-size: 1.3rem; overflow-wrap: anywhere; }
+#board .where { margin-left: auto; opacity: .85; font-size: .9rem; }
+
+.scroll { overflow-x: auto; padding: 4px; margin: 0 -4px; }
+#room { display: grid; gap: 12px; }
+.seat { min-height: 82px; border-radius: 9px; }
+.empty { width: 100%; border: 1px dashed transparent; background: none; padding: 0; color: var(--soft); font-size: .85rem; }
+.editing .empty { border-color: #9aa69f; }
+.desk { width: 100%; padding: 8px; background: var(--card); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; line-height: 1.2; }
+.desk .name { overflow-wrap: anywhere; font-weight: 600; }
+.desk .mark { font-size: 1.35rem; font-weight: 800; line-height: 1; min-height: 1em; }
+.desk .word { font-size: .8rem; color: var(--soft); }
+.desk.present { background: var(--present-bg); border-color: var(--present); }
+.desk.present :is(.mark, .word) { color: var(--present); }
+.desk.absent { background: var(--absent-bg); border-color: var(--absent); }
+.desk.absent :is(.mark, .word) { color: var(--absent); }
+.desk.excused { background: var(--excused-bg); border-color: var(--excused); }
+.desk.excused :is(.mark, .word) { color: var(--excused); }
+.desk.late { background: var(--late-bg); border-color: var(--late); }
+.desk.late :is(.mark, .word) { color: var(--late); }
+.editing .desk { cursor: grab; }
+.desk.picked { border-color: var(--focus); box-shadow: 0 0 0 3px #1f5fc444; }
+.over { outline: 3px solid var(--focus); }
+
+#tray { margin: 24px 0; padding: 14px; border: 1px dashed #9aa69f; border-radius: 9px; }
+#trayList { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.help { color: var(--soft); margin: 0 0 14px; }
+.num { width: 4.5em; }
+#blank { text-align: center; padding: 40px 0; }
+main { padding-bottom: 80px; }
+#submit { padding: 10px 20px; }
+.desk .total { font-size: .78rem; color: var(--soft); }
+.fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+#alertBox { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+#alerts.on { background: var(--late-bg); border-color: var(--late); color: var(--late); font-weight: 700; }
+.desk .flag { font-size: .78rem; font-weight: 700; color: var(--ink); }
+#reasonDialog, #alertDialog { width: min(680px, calc(100vw - 32px)); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.row .who { flex: 1 1 150px; font-weight: 600; overflow-wrap: anywhere; }
+.row .who small { display: block; font-weight: 400; color: var(--soft); }
+.row input[list] { flex: 2 1 220px; min-width: 0; }
+#totalsDialog { width: min(760px, calc(100vw - 32px)); }
+#emailDialog { width: min(640px, calc(100vw - 32px)); }
+#emMsg { color: var(--absent); margin: 6px 0; }
+#totalsBody button { padding: 3px 10px; }
+.tableWrap { max-height: 55vh; overflow: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
+
+dialog { width: min(520px, calc(100vw - 32px)); border: 0; border-radius: 12px; padding: 22px; color: inherit; box-shadow: 0 20px 60px #0005; }
+dialog::backdrop { background: #14201b88; }
+dialog textarea { width: 100%; min-height: 200px; resize: vertical; }
+dialog .bar { margin: 14px 0 0; justify-content: flex-end; }
+#dayList { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow: auto; }
+#dayList button { width: 100%; text-align: left; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+#dayList span:last-child { margin-left: auto; color: var(--soft); }
+#toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px; max-width: calc(100vw - 32px); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Student Tracker</h1>
+  <nav id="views" aria-label="Area">
+    <button id="viewAttend">Attendance</button>
+    <button id="viewReport">Reports</button>
+    <button id="viewSetup">Class setup</button>
+  </nav>
+</header>
+
+<main>
+  <nav id="tabs" aria-label="Classes"></nav>
+
+  <div id="attendBar">
+    <div class="bar">
+      <button id="prevDay" aria-label="Previous day">&larr;</button>
+      <input id="date" type="date" aria-label="Attendance date">
+      <button id="nextDay" aria-label="Next day">&rarr;</button>
+      <button id="today">Today</button>
+      <button id="history">Past days</button>
+      <button id="totals">Absence totals</button>
+      <button id="alerts">Alerts</button>
+      <button id="reasons" class="push">Absence reasons</button>
+      <button id="email">Email a parent</button>
+    </div>
+    <div class="bar" id="typeBar">
+      <label for="typeName">Who is absent?</label>
+      <div class="typebox">
+        <input id="typeName" autocomplete="off" placeholder="Type a name, then press Enter" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+        <ul id="suggest" role="listbox" hidden></ul>
+      </div>
+    </div>
+    <p id="typeMsg" role="status"></p>
+  <div class="bar" id="finish">
+    <button id="submit" class="main">Submit attendance</button>
+    <button id="reopen">Reopen this day</button>
+    <span id="finishNote"></span>
+  </div>
+  </div>
+
+  <div id="editBar">
+    <div class="bar">
+      <label>Class name <input id="className" maxlength="40"></label>
+      <label>Rows <input id="rows" class="num" type="number" min="1" max="12"></label>
+      <label>Desks per row <input id="cols" class="num" type="number" min="1" max="12"></label>
+      <button id="add" class="main push">Add students</button>
+    </div>
+    <div class="bar" id="pickedBar" hidden>
+      <label>Student name <input id="studentName" maxlength="60"></label>
+      <label>Parent email <input id="studentEmail" size="28" placeholder="name@example.com"></label>
+      <button id="rename">Save</button>
+      <button id="unseat">Take off chart</button>
+      <button id="remove" class="danger">Remove from class</button>
+    </div>
+    <p class="help">Click a student to rename them, add a parent's email, or remove them. To change seats, drag a student to another desk, or click the student and then the desk. Moving onto a taken desk swaps the two students.</p>
+  </div>
+
+  <section id="board" aria-live="polite"></section>
+  <div id="blank">
+    <p>This class has no students yet. Add them once in Class setup, then take attendance here every day.</p>
+    <button id="goSetup" class="main">Go to Class setup</button>
+  </div>
+  <div class="scroll"><div id="room"></div></div>
+  <section id="tray"><h2 id="trayTitle">Not on the seating chart</h2><div id="trayList"></div></section>
+  <section id="report" hidden>
+    <div class="bar noprint">
+      <label>Class <select id="repClass"></select></label>
+      <label>Month <select id="repMonth"></select></label>
+      <label>Show <select id="repKind">
+        <option value="">All absences</option>
+        <option value="excused">Excused only</option>
+        <option value="absent">Not excused only</option>
+      </select></label>
+      <label><input id="repReasons" type="checkbox" checked> Include reasons</label>
+      <button id="repPrint" class="push">Print</button>
+      <button id="repCsv">Download spreadsheet</button>
+    </div>
+    <div id="repBody"></div>
+  </section>
+  <section id="alertBox">
+    <h2>Absence alerts for all classes</h2>
+    <div class="bar">
+      <label><input id="alOn" type="checkbox"> Alert me when a student reaches</label>
+      <input id="alLimit" class="num" type="number" min="1" max="99" aria-label="Number of absences">
+      <select id="alKind" aria-label="Which absences count"><option value="absent">absences that are not excused</option><option value="all">absences of any kind</option></select>
+      <select id="alPeriod" aria-label="Time period"><option value="month">in one month</option><option value="total">in total</option></select>
+    </div>
+  </section>
+  <section id="backupBox">
+    <h2>Backup for all classes</h2>
+    <p class="help">Everything is saved only in this browser on this computer. Download a backup regularly and keep it somewhere private.</p>
+    <div class="bar">
+      <button id="backup">Download backup</button>
+      <button id="restore">Restore backup</button>
+      <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</main>
+
+<dialog id="addDialog" aria-labelledby="addTitle">
+  <h2 id="addTitle">Add students</h2>
+  <label for="names">Type or paste the names, one on each line.</label>
+  <p class="help">You can put a parent's email after the name. To add emails for students already in the class, paste their names again with the emails.</p>
+  <textarea id="names"></textarea>
+  <p id="namesInfo" role="status"></p>
+  <div class="bar"><button data-close>Cancel</button><button id="addGo" class="main">Add students</button></div>
+</dialog>
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+  <h2 id="historyTitle"></h2>
+  <ul id="dayList"></ul>
+  <div class="bar"><button data-close>Close</button></div>
+</dialog>
+<dialog id="totalsDialog" aria-labelledby="totalsTitle">
+  <h2 id="totalsTitle"></h2>
+  <p class="help">Counts every submitted day. Most absences first.</p>
+  <div class="tableWrap"><table>
+    <thead><tr><th scope="col">Student</th><th scope="col">Absent</th><th scope="col">Excused</th><th scope="col">Not excused</th><th scope="col">Late</th><th scope="col">Days recorded</th><th scope="col">Parent</th></tr></thead>
+    <tbody id="totalsBody"></tbody>
+  </table></div>
+  <div class="bar"><button data-close>Close</button></div>
+</dialog>
+<dialog id="emailDialog" aria-labelledby="emailTitle">
+  <h2 id="emailTitle">Email a parent</h2>
+  <div class="fields">
+    <label for="emStudent">Student</label><select id="emStudent"></select>
+    <label for="emType">About</label><select id="emType"></select>
+    <label for="emTo">Parent email</label><input id="emTo" placeholder="name@example.com" autocomplete="off">
+    <label for="emFrom">Your name</label><input id="emFrom" maxlength="60" placeholder="Shown at the end of the message">
+    <label for="emSubject">Subject</label><input id="emSubject">
+  </div>
+  <label for="emBody">Message</label>
+  <textarea id="emBody"></textarea>
+  <p id="emMsg" role="status"></p>
+  <p class="help">This opens the message in your own email. Nothing is sent until you press Send there.</p>
+  <div class="bar">
+    <button data-close>Cancel</button>
+    <button id="emCopy">Copy message</button>
+    <button id="emGmail">Open in Gmail</button>
+    <button id="emOpen" class="main">Open in email app</button>
+  </div>
+</dialog>
+<dialog id="reasonDialog" aria-labelledby="reasonTitle">
+  <h2 id="reasonTitle"></h2>
+  <p class="help">Changes are saved as you type. Reasons appear in reports, not on the seating chart.</p>
+  <div class="tableWrap" id="reasonList"></div>
+  <datalist id="reasonIdeas"><option value="Sick"><option value="Doctor or dentist"><option value="Family emergency"><option value="Family trip"><option value="Religious holiday"><option value="School activity"><option value="No reason given"></datalist>
+  <div class="bar"><button data-close class="main">Done</button></div>
+</dialog>
+<dialog id="alertDialog" aria-labelledby="alertTitle">
+  <h2 id="alertTitle">Absence alerts</h2>
+  <p class="help" id="alertHelp"></p>
+  <div class="tableWrap" id="alertList"></div>
+  <div class="bar"><button data-close>Close</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const KEY = 'student-tracker-v1';
+const $ = id => document.getElementById(id);
+const LABEL = { present: ['✓', 'Present'], absent: ['✗', 'Absent'], excused: ['✗', 'Excused absence'], late: ['L', 'Late'] };
+const isAbsent = m => m === 'absent' || m === 'excused';
+const key = s => s.trim().replace(/\s+/g, ' ').toLowerCase();
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+
+/* ---------- dates (always the computer's local date) ---------- */
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayIso = () => iso(new Date());
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const shiftDay = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
+const niceDay = s => parseDay(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+/* ---------- saved data ---------- */
+const fresh = () => ({ version: 1, classes: [1, 2, 3, 4, 5, 6].map(n => ({ id: 'c' + n, name: 'Class ' + n, rows: 5, cols: 6, students: [], days: {} })) });
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const isSize = n => Number.isInteger(n) && n >= 1 && n <= 12;
+const validAlert = a => isObj(a) && typeof a.on === 'boolean' && Number.isInteger(a.limit) && a.limit >= 1 && a.limit <= 99 &&
+  ['absent', 'all'].includes(a.kind) && ['month', 'total'].includes(a.period);
+function valid(d) {
+  return isObj(d) && d.version === 1 && ['string', 'undefined'].includes(typeof d.teacher) && (d.alert === undefined || validAlert(d.alert)) && Array.isArray(d.classes) && d.classes.length === 6 && d.classes.every(c =>
+    isObj(c) && typeof c.name === 'string' && isSize(c.rows) && isSize(c.cols) && Array.isArray(c.students) &&
+    c.students.every(s => isObj(s) && typeof s.id === 'string' && typeof s.name === 'string' && ['string', 'undefined'].includes(typeof s.email) &&
+      (s.seat === null || (Array.isArray(s.seat) && s.seat.length === 2 && s.seat.every(Number.isInteger)))) &&
+    (c.handled === undefined || isObj(c.handled)) && isObj(c.days) && Object.entries(c.days).every(([d, r]) => /^\d{4}-\d\d-\d\d$/.test(d) && isObj(r) && isObj(r.marks) &&
+      (r.reasons === undefined || (isObj(r.reasons) && Object.values(r.reasons).every(x => typeof x === 'string'))) &&
+      Object.values(r.marks).every(m => Object.hasOwn(LABEL, m))));
+}
+let canSave = true;
+function load() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (!raw) return fresh();
+    const d = JSON.parse(raw);
+    if (valid(d)) return d;
+  } catch (e) { /* handled below */ }
+  // Never overwrite saved data we could not read.
+  canSave = false;
+  return fresh();
+}
+let data = load();
+let ci = 0, day = todayIso(), knownToday = day, editing = false, reporting = false, picked = null;
+const cls = () => data.classes[ci];
+
+function save() {
+  if (!canSave) { toast('Not saved: the saved data could not be read. Restore a backup to continue.', 9000); return; }
+  try { localStorage.setItem(KEY, JSON.stringify(data)); }
+  catch (e) { toast('Could not save in this browser. Download a backup now so nothing is lost.', 9000); }
+}
+
+/* ---------- attendance ---------- */
+const active = () => cls().students.filter(s => !s.removed);
+const record = () => cls().days[day] || { submitted: false, marks: {} };
+const shown = () => editing ? active() : cls().students.filter(s => !s.removed || record().marks[s.id]);
+function setMark(id, mark) {
+  const r = cls().days[day] ||= { submitted: false, marks: {} };
+  if (mark) r.marks[id] = mark; else delete r.marks[id];
+  // Kept while a mark passes through "late", so clicking on to "excused" does not lose the reason.
+  if ((!mark || mark === 'present') && r.reasons) delete r.reasons[id];
+  if (!r.submitted && !Object.keys(r.marks).length) delete cls().days[day];
+  save();
+}
+function cycle(id) {
+  const r = record(), now = r.marks[id];
+  const next = r.submitted
+    ? { present: 'absent', absent: 'late', late: 'excused', excused: 'present' }[now] || 'present'
+    : { absent: 'late', late: 'excused', excused: null }[now] ?? (now ? null : 'absent');
+  setMark(id, next);
+  render();
+}
+function counts(r) {
+  const n = { present: 0, absent: 0, excused: 0, late: 0 };
+  Object.values(r.marks).forEach(m => { n[m]++; if (m === 'excused') n.absent++; });
+  return n;
+}
+/* "absent" always includes the excused ones. */
+const absentText = n => `${n.absent} absent${n.excused ? ` (${n.excused} excused)` : ''}`;
+
+function totals(id) {
+  const n = { absent: 0, excused: 0, late: 0, days: 0 };
+  for (const r of Object.values(cls().days)) {
+    const m = r.submitted && r.marks[id];
+    if (!m) continue;
+    n.days++;
+    if (m !== 'present') n[m]++;
+    if (m === 'excused') n.absent++;
+  }
+  return n;
+}
+
+/* ---------- absence alerts ---------- */
+const alertRule = () => data.alert || { on: true, limit: 3, kind: 'absent', period: 'month' };
+const alertPeriod = () => alertRule().period === 'month' ? day.slice(0, 7) : '';
+function alertCount(c, id) {
+  const { kind } = alertRule(), p = alertPeriod();
+  return Object.entries(c.days).filter(([d, r]) => r.submitted && d.startsWith(p) &&
+    (kind === 'all' ? isAbsent(r.marks[id]) : r.marks[id] === 'absent')).length;
+}
+const handledKey = id => `${id}|${alertRule().kind}|${alertPeriod() || 'total'}`;
+function alertList() {
+  const { on, limit } = alertRule();
+  if (!on) return [];
+  return data.classes.flatMap((c, i) => c.students.filter(s => !s.removed).map(s => ({ c, i, s, n: alertCount(c, s.id) })))
+    .filter(x => x.n >= limit)
+    // Handled only until the count changes, so another absence brings the alert back.
+    .map(x => ({ ...x, handled: x.c.handled?.[handledKey(x.s.id)] === x.n }))
+    .sort((a, b) => a.handled - b.handled || b.n - a.n || a.s.name.localeCompare(b.s.name));
+}
+
+/* ---------- drawing ---------- */
+function el(tag, cn, text) {
+  const e = document.createElement(tag);
+  if (cn) e.className = cn;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function desk(s) {
+  const b = el('button', 'seat desk');
+  b.dataset.id = s.id;
+  b.append(el('span', 'name', s.name));
+  if (editing) {
+    b.draggable = true;
+    if (picked === s.id) b.classList.add('picked');
+    b.setAttribute('aria-pressed', picked === s.id);
+    if (!s.email) b.append(el('span', 'total', 'No parent email'));
+    b.ondragstart = e => { e.dataTransfer.setData('text/plain', s.id); e.dataTransfer.effectAllowed = 'move'; };
+    b.onclick = () => {
+      if (picked && picked !== s.id && s.seat) move(picked, s.seat);
+      else { picked = picked === s.id ? null : s.id; render(); }
+    };
+    if (s.seat) dropTarget(b, s.seat);
+  } else {
+    const mark = record().marks[s.id];
+    if (mark) b.classList.add(mark);
+    const [sym, word] = LABEL[mark] || ['', 'Not marked'];
+    const m = el('span', 'mark', sym);
+    m.setAttribute('aria-hidden', 'true');
+    const { absent: t, excused: ex } = totals(s.id);
+    b.append(m, el('span', 'word', word), el('span', 'total', `${t} absence${t === 1 ? '' : 's'} total${ex ? `, ${ex} excused` : ''}`));
+    const rule = alertRule(), hit = alertCount(cls(), s.id);
+    if (rule.on && !s.removed && hit >= rule.limit) b.append(el('span', 'flag', `⚑ ${hit} ${rule.period === 'month' ? 'this month' : 'in total'}`));
+    b.onclick = () => cycle(s.id);
+  }
+  return b;
+}
+function dropTarget(e, seat) {
+  e.ondragover = ev => { ev.preventDefault(); e.classList.add('over'); };
+  e.ondragleave = () => e.classList.remove('over');
+  e.ondrop = ev => { ev.preventDefault(); e.classList.remove('over'); move(ev.dataTransfer.getData('text/plain'), seat); };
+}
+function render() {
+  document.body.classList.toggle('reporting', reporting);
+  $('report').hidden = !reporting;
+  $('viewReport').setAttribute('aria-current', reporting);
+  if (reporting) drawReport();
+  const c = cls(), r = record(), list = shown(), n = counts(r);
+  const focusId = document.activeElement?.dataset?.id;
+  if (picked && !active().some(s => s.id === picked)) picked = null;
+  document.body.classList.toggle('editing', editing);
+
+  $('tabs').replaceChildren(...data.classes.map((k, i) => {
+    const b = el('button', '', k.name);
+    b.setAttribute('aria-current', i === ci);
+    if (editing) b.append(el('small', '', k.students.filter(s => !s.removed).length));
+    else if (k.days[day]?.submitted) { const t = el('small', '', '✓'); t.title = 'Attendance submitted'; b.append(t); }
+    b.onclick = () => { ci = i; picked = null; clearTyping(); render(); };
+    return b;
+  }));
+
+  $('viewAttend').setAttribute('aria-current', !editing && !reporting);
+  $('viewSetup').setAttribute('aria-current', editing);
+  $('attendBar').hidden = editing;
+  $('editBar').hidden = $('alertBox').hidden = $('backupBox').hidden = !editing;
+  $('typeBar').hidden = $('typeMsg').hidden = !active().length;
+  $('date').value = day;
+  $('date').max = todayIso();
+  $('nextDay').disabled = $('today').disabled = day >= todayIso();
+  if (editing) {
+    $('className').value = c.name; $('rows').value = c.rows; $('cols').value = c.cols;
+    const al = alertRule();
+    $('alOn').checked = al.on; $('alLimit').value = al.limit; $('alKind').value = al.kind; $('alPeriod').value = al.period;
+    $('alLimit').disabled = $('alKind').disabled = $('alPeriod').disabled = !al.on;
+    const p = c.students.find(s => s.id === picked);
+    $('pickedBar').hidden = !p;
+    if (p) { $('studentName').value = p.name; $('studentEmail').value = p.email || ''; $('unseat').disabled = !p.seat; }
+  }
+
+  const board = [el('strong', '', c.name)];
+  if (editing) board.push(el('span', '', `${list.length} student${list.length === 1 ? '' : 's'}`));
+  else {
+    board.push(el('span', '', niceDay(day)));
+    board.push(el('span', '', r.submitted ? `${n.present} present, ${absentText(n)}, ${n.late} late`
+      : `Attendance not submitted${n.absent || n.late ? `: ${absentText(n)}, ${n.late} late so far` : ''}`));
+  }
+  board.push(el('span', 'where', 'Front of the room'));
+  $('board').replaceChildren(...board);
+
+  $('blank').hidden = editing || list.length > 0;
+  $('room').parentElement.hidden = !list.length && !editing;
+  $('room').style.gridTemplateColumns = `repeat(${c.cols}, minmax(96px, 1fr))`;
+  const at = new Map(list.filter(s => s.seat).map(s => [s.seat.join(), s]));
+  const cells = [];
+  for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) {
+    const s = at.get([y, x].join());
+    if (s) { cells.push(desk(s)); continue; }
+    const e = el(editing ? 'button' : 'div', 'seat empty', editing ? 'Empty' : undefined);
+    if (editing) {
+      e.setAttribute('aria-label', `Empty desk, row ${y + 1}, desk ${x + 1}`);
+      e.onclick = () => picked && move(picked, [y, x]);
+      dropTarget(e, [y, x]);
+    }
+    cells.push(e);
+  }
+  $('room').replaceChildren(...cells);
+
+  const loose = list.filter(s => !s.seat);
+  $('tray').hidden = !loose.length;
+  $('trayList').replaceChildren(...loose.map(desk));
+
+  $('email').disabled = !active().length;
+  const open = alertList().filter(x => !x.handled).length;
+  $('alerts').hidden = !alertRule().on;
+  $('alerts').textContent = open ? `⚑ Alerts (${open})` : 'Alerts';
+  $('alerts').classList.toggle('on', open > 0);
+  const away = list.filter(s => isAbsent(r.marks[s.id])), todo = away.filter(s => !r.reasons?.[s.id]).length;
+  $('reasons').disabled = !away.length;
+  $('reasons').textContent = todo ? `Absence reasons (${todo} to add)` : 'Absence reasons';
+  $('submit').hidden = r.submitted;
+  $('submit').disabled = !active().length;
+  $('reopen').hidden = !r.submitted;
+  $('finishNote').textContent = !active().length ? 'You can submit once this class has students.' : r.submitted ? 'Submitted. You can still click a student to correct their mark or excuse an absence.'
+    : 'Click a student once for absent, twice for late, three times for excused absence. Submitting marks everyone else present.';
+  if (focusId) document.querySelector(`[data-id="${CSS.escape(focusId)}"]`)?.focus();
+}
+
+/* ---------- seats and students ---------- */
+function move(id, seat) {
+  const s = active().find(x => x.id === id);
+  if (!s) return;
+  const other = active().find(x => x !== s && x.seat && x.seat.join() === seat.join());
+  if (other) other.seat = s.seat;
+  s.seat = [...seat];
+  picked = null;
+  save(); render();
+}
+function freeSeat() {
+  const c = cls(), used = new Set(active().filter(s => s.seat).map(s => s.seat.join()));
+  for (let y = 0; y < 12; y++) for (let x = 0; x < c.cols; x++)
+    if (!used.has([y, x].join())) { c.rows = Math.max(c.rows, y + 1); return [y, x]; }
+  return null;
+}
+function resize(prop, input) {
+  const v = Number(input.value), c = cls();
+  if (!isSize(v)) { toast('Use a whole number from 1 to 12.'); return render(); }
+  c[prop] = v;
+  const off = active().filter(s => s.seat && (s.seat[0] >= c.rows || s.seat[1] >= c.cols));
+  off.forEach(s => s.seat = null);
+  if (off.length) toast(`${off.length} student${off.length === 1 ? '' : 's'} lost their desk and moved below the chart.`);
+  save(); render();
+}
+/* One or more addresses, tidied to "a@x.org, b@y.org". Returns null if any part is not an email address. */
+function cleanEmails(text) {
+  const parts = text.split(/[\s,;]+/).filter(Boolean);
+  return parts.every(p => /^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(p)) ? parts.join(', ') : null;
+}
+function parseNames(text) {
+  let lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // One line with commas is a list. On several lines, "Smith, Ana" means Ana Smith.
+  if (lines.length === 1 && !lines[0].includes('@')) lines = lines[0].split(',').map(x => ({ name: x.trim(), email: '' }));
+  else lines = lines.map(l => {
+    const mail = l.split(/[\s,;<>]+/).filter(w => w.includes('@') && cleanEmails(w));
+    let rest = l;
+    mail.forEach(m => rest = rest.replace(m, ' '));
+    if (mail.length) rest = rest.replace(/[<>;]/g, ' ');
+    const p = rest.replace(/\s+/g, ' ').split(',').map(x => x.trim()).filter(Boolean);
+    return { name: p.length === 2 ? `${p[1]} ${p[0]}` : p.join(' '), email: mail.join(', ') };
+  });
+  const have = new Map(active().map(s => [key(s.name), s])), seen = new Set(), add = [], update = [], dup = [], bad = [];
+  for (const { name, email } of lines) {
+    const n = name.slice(0, 60).trim(), k = key(n);
+    if (!n) { if (email) bad.push(email); continue; }
+    if (n.includes('@')) { bad.push(n); continue; }
+    if (seen.has(k)) { dup.push(n); continue; }
+    seen.add(k);
+    if (!have.has(k)) add.push({ name: n, email });
+    else if (email && email !== have.get(k).email) update.push({ s: have.get(k), email });
+    else dup.push(n);
+  }
+  return { add, update, dup, bad };
+}
+function previewNames() {
+  const { add, update, dup, bad } = parseNames($('names').value);
+  $('namesInfo').textContent = (add.length ? `Will add ${add.length}: ${add.map(x => x.name).join('; ')}.` : '') +
+    (update.length ? ` Will save a parent email for ${update.length} already in the class: ${update.map(x => x.s.name).join('; ')}.` : '') +
+    (bad.length ? ` Skipping lines with no name or a mistyped email: ${bad.join('; ')}.` : '') +
+    (dup.length ? ` Skipping repeated names: ${dup.join('; ')}. If they are different students, add a last initial.` : '');
+  $('addGo').disabled = !add.length && !update.length;
+}
+function openAdd() { $('names').value = ''; previewNames(); $('addDialog').showModal(); $('names').focus(); }
+
+/* ---------- typing absent names ---------- */
+let hits = [], hi = -1;
+function find(q) {
+  q = key(q);
+  if (!q) return [];
+  const exact = active().filter(s => key(s.name) === q);
+  if (exact.length) return exact;
+  return active().filter(s => { const n = key(s.name); return n.startsWith(q) || n.includes(' ' + q); });
+}
+function showHits() {
+  $('suggest').hidden = !hits.length;
+  $('typeName').setAttribute('aria-expanded', hits.length > 0);
+  $('suggest').replaceChildren(...hits.map((s, i) => {
+    const li = el('li', '', s.name);
+    li.id = 'hit' + i;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', i === hi);
+    li.onmousedown = e => { e.preventDefault(); markAbsent([s]); };
+    return li;
+  }));
+  if (hi >= 0) $('typeName').setAttribute('aria-activedescendant', 'hit' + hi);
+  else $('typeName').removeAttribute('aria-activedescendant');
+}
+function clearTyping() { $('typeName').value = ''; $('typeMsg').textContent = ''; hits = []; hi = -1; showHits(); }
+function markAbsent(list) {
+  list.forEach(s => { if (record().marks[s.id] !== 'excused') setMark(s.id, 'absent'); });
+  clearTyping(); render();
+  if (list.length) toast(`Marked absent: ${list.map(s => s.name).join(', ')}`);
+}
+function commitTyping() {
+  const text = $('typeName').value;
+  if (hi >= 0 && hits[hi]) return markAbsent([hits[hi]]);
+  if (!text.trim()) return;
+  const ok = [], left = [], why = [];
+  for (const part of text.split(',').map(x => x.trim()).filter(Boolean)) {
+    const f = find(part);
+    if (f.length === 1) ok.push(f[0]);
+    else {
+      left.push(part);
+      why.push(f.length ? `More than one student matches "${part}". Pick one from the list.` : `No student named "${part}" in this class.`);
+    }
+  }
+  markAbsent(ok);
+  if (left.length) {
+    $('typeName').value = left.join(', ');
+    $('typeMsg').textContent = why.join(' ');
+    hits = left.length === 1 ? find(left[0]).slice(0, 8) : [];
+    showHits();
+  }
+}
+$('typeName').oninput = e => {
+  $('typeMsg').textContent = '';
+  hits = e.target.value.includes(',') ? [] : find(e.target.value).slice(0, 8);
+  hi = -1; showHits();
+};
+$('typeName').onkeydown = e => {
+  if (e.isComposing) return;
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) {
+    e.preventDefault();
+    hi = e.key === 'ArrowDown' ? (hi + 1) % hits.length : (hi <= 0 ? hits.length : hi) - 1;
+    showHits();
+  } else if (e.key === 'Enter') { e.preventDefault(); commitTyping(); }
+  else if (e.key === 'Escape') { hits = []; hi = -1; showHits(); }
+};
+$('typeName').onblur = () => { hits = []; hi = -1; showHits(); };
+
+/* ---------- buttons ---------- */
+let toastTimer;
+function toast(msg, ms = 3500) {
+  $('toast').textContent = msg; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, ms);
+}
+function goDay(d) { day = d > todayIso() ? todayIso() : d; clearTyping(); render(); }
+$('prevDay').onclick = () => goDay(shiftDay(day, -1));
+$('nextDay').onclick = () => goDay(shiftDay(day, 1));
+$('today').onclick = () => goDay(todayIso());
+$('date').onchange = e => goDay(e.target.value || day);
+function setView(setup, report = false) { editing = setup; reporting = report; picked = null; clearTyping(); render(); }
+$('viewAttend').onclick = () => setView(false);
+$('viewReport').onclick = () => setView(false, true);
+$('viewSetup').onclick = $('goSetup').onclick = () => setView(true);
+$('add').onclick = openAdd;
+$('names').oninput = previewNames;
+$('addGo').onclick = () => {
+  const { add, update } = parseNames($('names').value);
+  add.forEach(({ name, email }) => cls().students.push({ id: newId(), name, email, seat: freeSeat() }));
+  update.forEach(x => x.s.email = x.email);
+  save(); $('addDialog').close(); render();
+  toast([add.length && `Added ${plural(add.length, 'student')}.`, update.length && `Saved ${plural(update.length, 'parent email')}.`].filter(Boolean).join(' '));
+};
+$('className').onchange = e => { cls().name = e.target.value.trim() || cls().name; save(); render(); };
+$('rows').onchange = e => resize('rows', e.target);
+$('cols').onchange = e => resize('cols', e.target);
+$('rename').onclick = () => {
+  const n = $('studentName').value.trim().replace(/\s+/g, ' ');
+  if (!n) return toast('Type a name first.');
+  if (active().some(s => s.id !== picked && key(s.name) === key(n))) return toast('Another student has that name. Add a last initial.');
+  const mail = cleanEmails($('studentEmail').value);
+  if (mail === null) return toast('That parent email does not look right. Please check it.');
+  Object.assign(active().find(s => s.id === picked), { name: n, email: mail });
+  picked = null; save(); render();
+};
+$('studentName').onkeydown = $('studentEmail').onkeydown = e => { if (e.key === 'Enter') $('rename').click(); };
+$('unseat').onclick = () => { active().find(s => s.id === picked).seat = null; picked = null; save(); render(); };
+$('remove').onclick = () => {
+  const c = cls(), s = active().find(x => x.id === picked);
+  if (!confirm(`Remove ${s.name} from ${c.name}? Their past attendance is kept.`)) return;
+  if (Object.values(c.days).some(r => r.marks[s.id])) { s.removed = true; s.seat = null; }
+  else c.students = c.students.filter(x => x !== s);
+  picked = null; save(); render();
+};
+$('submit').onclick = () => {
+  const r = cls().days[day] ||= { submitted: false, marks: {} };
+  const before = new Set(alertList().map(x => x.s.id));
+  active().forEach(s => r.marks[s.id] ||= 'present');
+  r.submitted = true;
+  clearTyping(); save(); render();
+  const news = alertList().filter(x => x.c === cls() && !before.has(x.s.id)).map(x => `${x.s.name} (${x.n} absences)`);
+  toast(`Attendance submitted for ${cls().name}.${news.length ? ` New alert: ${news.join(', ')}.` : ''}`, news.length ? 8000 : 3500);
+};
+$('reopen').onclick = () => {
+  const r = cls().days[day];
+  // Students who have left keep their mark, since submitting again would not restore it.
+  active().forEach(s => { if (r.marks[s.id] === 'present') delete r.marks[s.id]; });
+  r.submitted = false;
+  if (!Object.keys(r.marks).length) delete cls().days[day];
+  save(); render();
+};
+$('totals').onclick = () => {
+  $('totalsTitle').textContent = `Absence totals for ${cls().name}`;
+  const rows = active().map(s => ({ id: s.id, name: s.name, ...totals(s.id) }))
+    .sort((a, b) => b.absent - a.absent || a.name.localeCompare(b.name));
+  $('totalsBody').replaceChildren(...rows.map(x => {
+    const tr = el('tr');
+    const td = el('td'), b = el('button', '', 'Email');
+    b.setAttribute('aria-label', `Email the parent of ${x.name}`);
+    b.onclick = () => { $('totalsDialog').close(); openEmail(x.id, 'summary'); };
+    td.append(b);
+    tr.append(...[x.name, x.absent, x.excused, x.absent - x.excused, x.late, x.days].map(v => el('td', '', v)), td);
+    return tr;
+  }));
+  $('totalsDialog').showModal();
+};
+$('history').onclick = () => {
+  const days = Object.keys(cls().days).sort().reverse();
+  $('historyTitle').textContent = `Past days for ${cls().name}`;
+  $('dayList').replaceChildren(...(days.length ? days.map(d => {
+    const r = cls().days[d], n = counts(r), li = el('li'), b = el('button');
+    b.append(el('span', '', niceDay(d)), el('span', '', r.submitted ? `${n.present} present, ${absentText(n)}, ${n.late} late` : 'Not submitted'));
+    b.onclick = () => { $('historyDialog').close(); goDay(d); };
+    li.append(b); return li;
+  }) : [el('li', '', 'No attendance has been taken for this class yet.')]));
+  $('historyDialog').showModal();
+};
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+/* ---------- reasons and alerts windows ---------- */
+$('reasons').onclick = () => {
+  const r = record(), c = cls();
+  $('reasonTitle').textContent = `Absence reasons for ${c.name}, ${shortDay(day)}`;
+  $('reasonList').replaceChildren(...shown().filter(s => isAbsent(r.marks[s.id])).map(s => {
+    const row = el('div', 'row'), box = el('input'), lab = el('label'), why = el('input');
+    box.type = 'checkbox';
+    box.checked = r.marks[s.id] === 'excused';
+    box.onchange = () => setMark(s.id, box.checked ? 'excused' : 'absent');
+    lab.append(box, ' Excused');
+    why.setAttribute('list', 'reasonIdeas');
+    why.setAttribute('aria-label', `Reason for ${s.name}`);
+    why.placeholder = 'Reason';
+    why.maxLength = 100;
+    why.value = r.reasons?.[s.id] || '';
+    why.oninput = () => {
+      const now = cls().days[day], v = why.value.trim();
+      now.reasons ||= {};
+      if (v) now.reasons[s.id] = v; else delete now.reasons[s.id];
+      save();
+    };
+    row.append(el('span', 'who', s.name), why, lab);
+    return row;
+  }));
+  $('reasonDialog').showModal();
+};
+$('reasonDialog').addEventListener('close', render);
+function drawAlerts() {
+  const { limit, kind, period } = alertRule(), list = alertList();
+  const what = `${limit} or more ${kind === 'all' ? 'absences' : 'absences that are not excused'} ${period === 'month' ? 'in ' + monthName(day.slice(0, 7)) : 'in total'}`;
+  $('alertHelp').textContent = list.length ? `Students with ${what}. You can change this in Class setup.` : `No student has ${what}. You can change this in Class setup.`;
+  $('alertList').replaceChildren(...list.map(x => {
+    const row = el('div', 'row'), who = el('span', 'who', x.s.name), mail = el('button', '', 'Email parent'), done = el('button', '', x.handled ? 'Handled ✓' : 'Mark as handled');
+    who.append(el('small', '', `${x.c.name}, ${plural(x.n, 'absence')}`));
+    mail.onclick = () => { $('alertDialog').close(); ci = x.i; clearTyping(); render(); openEmail(x.s.id, 'summary'); };
+    done.setAttribute('aria-pressed', x.handled);
+    done.onclick = () => {
+      x.c.handled ||= {};
+      if (x.handled) delete x.c.handled[handledKey(x.s.id)]; else x.c.handled[handledKey(x.s.id)] = x.n;
+      save(); render(); drawAlerts();
+    };
+    row.append(who, mail, done);
+    return row;
+  }));
+}
+$('alerts').onclick = () => { drawAlerts(); $('alertDialog').showModal(); };
+$('alOn').onchange = $('alLimit').onchange = $('alKind').onchange = $('alPeriod').onchange = () => {
+  const a = { on: $('alOn').checked, limit: Number($('alLimit').value), kind: $('alKind').value, period: $('alPeriod').value };
+  if (validAlert(a)) { data.alert = a; save(); } else toast('Use a whole number from 1 to 99.');
+  render();
+};
+
+/* ---------- report: absences by class and by month ---------- */
+const monthName = m => parseDay(m + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+const shortDay = d => parseDay(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function classMonth(c, month) {
+  const days = Object.keys(c.days).filter(d => c.days[d].submitted && d.startsWith(month)).sort();
+  const kind = $('repKind').value;
+  const rows = c.students.map(s => {
+    const dates = days.filter(d => { const m = c.days[d].marks[s.id]; return kind ? m === kind : isAbsent(m); });
+    const exc = new Set(dates.filter(d => c.days[d].marks[s.id] === 'excused'));
+    return { name: s.name + (s.removed ? ' (left class)' : ''), dates, exc, why: d => c.days[d].reasons?.[s.id] || '' };
+  })
+    .filter(x => x.dates.length)
+    .sort((a, b) => b.dates.length - a.dates.length || a.name.localeCompare(b.name));
+  return { c, days: days.length, rows, total: rows.reduce((n, x) => n + x.dates.length, 0), excused: rows.reduce((n, x) => n + x.exc.size, 0) };
+}
+/* Newest month first. Only submitted days count. */
+function reportData() {
+  const all = [...new Set(data.classes.flatMap(c => Object.keys(c.days).filter(d => c.days[d].submitted).map(d => d.slice(0, 7))))].sort().reverse();
+  const m = $('repMonth').value, k = $('repClass').value;
+  const months = all.filter(x => !all.includes(m) || x === m);
+  const classes = data.classes.filter((c, i) => !k || String(i) === k);
+  return { all, months: months.map(month => ({ month, list: classes.map(c => classMonth(c, month)) })), classes };
+}
+function options(sel, list) {
+  const was = sel.value;
+  sel.replaceChildren(...list.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
+  sel.value = list.some(x => x[0] === was) ? was : '';
+}
+function table(cn, head, rows) {
+  const t = el('table', cn), th = el('thead'), tb = el('tbody'), hr = el('tr');
+  hr.append(...head.map(x => { const e = el('th', '', x); e.scope = 'col'; return e; }));
+  th.append(hr);
+  tb.append(...rows.map(x => { const tr = el('tr'); tr.append(...x.map(v => el('td', '', v))); return tr; }));
+  t.append(th, tb);
+  return t;
+}
+function drawReport() {
+  options($('repClass'), [['', 'All classes'], ...data.classes.map((c, i) => [String(i), c.name])]);
+  options($('repMonth'), [['', 'All months'], ...reportData().all.map(m => [m, monthName(m)])]);
+  const { months, classes } = reportData(), out = [];
+  $('repPrint').disabled = $('repCsv').disabled = !months.length;
+  out.push(el('h2', '', { excused: 'Absence report: excused only', absent: 'Absence report: not excused only' }[$('repKind').value] || 'Absence report'));
+  if (!months.length) {
+    out.push(el('p', '', 'There is nothing to report yet. Absences appear here after you submit attendance.'));
+    return $('repBody').replaceChildren(...out);
+  }
+  out.push(el('p', '', `Made on ${niceDay(todayIso())}. Counts submitted days only. Late students are not counted as absent.`));
+
+  const old = [...months].reverse();
+  const grid = classes.map((c, i) => {
+    const n = old.map(m => m.list[i].days ? m.list[i].total : null);
+    return [c.name, ...n.map(v => v ?? '–'), n.reduce((a, b) => a + (b || 0), 0)];
+  });
+  const box = el('div', 'sheet');
+  const t = table('', ['Total absences', ...old.map(m => monthName(m.month)), 'Total'], grid);
+  if (classes.length > 1) {
+    const tr = el('tr', 'sum'), per = old.map(m => m.list.reduce((a, x) => a + x.total, 0));
+    tr.append(...['All classes', ...per, per.reduce((a, b) => a + b, 0)].map(v => el('td', '', v)));
+    t.tBodies[0].append(tr);
+  }
+  box.append(t);
+  out.push(box);
+  if (grid.some(x => x.includes('–'))) out.push(el('p', '', '– means no attendance was submitted that month.'));
+
+  for (const { month, list } of months) {
+    out.push(el('h3', '', monthName(month)));
+    for (const x of list.filter(y => y.days)) {
+      const s = el('div', 'sheet'), hd = el('h4', '', x.c.name);
+      hd.append(el('span', '', `${plural(x.total, 'absence')}${x.excused && !$('repKind').value ? ` (${x.excused} excused)` : ''} over ${plural(x.days, 'day')} recorded`));
+      s.append(hd, x.rows.length ? table('names', ['Student', 'Absences', 'Excused', 'Not excused', 'Dates absent'], x.rows.map(q => [q.name, q.dates.length, q.exc.size, q.dates.length - q.exc.size, q.dates.map(d => {
+          const extra = [q.exc.has(d) && 'excused', $('repReasons').checked && q.why(d)].filter(Boolean);
+          return shortDay(d) + (extra.length ? ` (${extra.join(': ')})` : '');
+        }).join(', ')]))
+        : el('p', '', $('repKind').value ? 'No absences of this kind.' : 'No one was absent.'));
+      out.push(s);
+    }
+    const none = list.filter(y => !y.days).map(y => y.c.name);
+    if (none.length) out.push(el('p', '', `No attendance submitted: ${none.join(', ')}.`));
+  }
+  $('repBody').replaceChildren(...out);
+}
+function reportCsv() {
+  // A leading = + - @ would run as a formula in a spreadsheet, so it is made plain text.
+  const cell = v => { const s = String(v); return '"' + (/^[=+\-@\t]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
+  const rows = [['Month', 'Class', 'Student', 'Absences', 'Excused', 'Not excused', 'Excused dates', 'Not excused dates', ...($('repReasons').checked ? ['Reasons'] : [])]];
+  for (const { month, list } of reportData().months) for (const x of list) for (const q of x.rows)
+    rows.push([monthName(month), x.c.name, q.name, q.dates.length, q.exc.size, q.dates.length - q.exc.size, [...q.exc].join('; '), q.dates.filter(d => !q.exc.has(d)).join('; '),
+      ...($('repReasons').checked ? [q.dates.filter(q.why).map(d => `${d}: ${q.why(d)}`).join('; ')] : [])]);
+  return '\ufeff' + rows.map(x => x.map(cell).join(',')).join('\r\n');
+}
+function download(text, type, name) {
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+$('repClass').onchange = $('repMonth').onchange = $('repKind').onchange = $('repReasons').onchange = drawReport;
+$('repPrint').onclick = () => print();
+$('repCsv').onclick = () => download(reportCsv(), 'text/csv', `absence-report-${todayIso()}.csv`);
+
+/* ---------- email to a parent ---------- */
+let emAuto = '', emWas = { student: '', type: '' };
+const emStudent = () => active().find(s => s.id === $('emStudent').value);
+const signOff = name => `Thank you,\n${name}`;
+function emailText(s, type) {
+  const c = cls(), hello = `Dear parent or guardian of ${s.name},\n\n`, bye = '\n\n' + signOff(data.teacher || '');
+  if (type === 'blank') return ['', hello + bye.trimStart()];
+  if (type === 'summary') {
+    const on = m => Object.keys(c.days).filter(d => c.days[d].submitted && (m === 'absent' ? isAbsent(c.days[d].marks[s.id]) : c.days[d].marks[s.id] === m)).sort();
+    const line = (m, w) => { const d = on(m); return `${w}: ${plural(d.length, 'day')}${d.length ? ` (${d.map(x => shortDay(x) + (c.days[x].marks[s.id] === 'excused' ? ' excused' : '')).join(', ')})` : ''}`; };
+    return [`Attendance summary for ${s.name}`, hello + `Here is ${s.name}'s attendance in ${c.name} so far, out of ${plural(totals(s.id).days, 'day')} recorded.\n\n` +
+      line('absent', 'Absent') + '\n' + line('late', 'Late') + '\n\nPlease reply if you have any questions or if something looks wrong.' + bye];
+  }
+  const why = record().reasons?.[s.id], known = why && `The reason I have is: ${why}.`;
+  if (type === 'excused') return [`Excused absence for ${s.name} on ${shortDay(day)}`, hello +
+    `${s.name} was absent from ${c.name} on ${niceDay(day)}. This is recorded as an excused absence.${known ? ' ' + known : ''}\n\nYou do not need to reply unless something looks wrong.` + bye];
+  return [`${s.name} was ${type} on ${shortDay(day)}`, hello + (type === 'absent'
+    ? `${s.name} was marked absent from ${c.name} on ${niceDay(day)}.\n\n${known ? known + ' Please reply if that is not right.' : 'Please reply to let me know the reason for the absence. If you have already told the school, you do not need to reply.'}`
+    : `${s.name} arrived late to ${c.name} on ${niceDay(day)}.\n\nPlease reply if there is anything I should know.`) + bye];
+}
+function fillEmail(want) {
+  const s = emStudent(), mark = record().marks[s.id];
+  const types = [['summary', 'All absences so far'], ['blank', 'Something else']];
+  if (isAbsent(mark) || mark === 'late') types.unshift([mark, `${LABEL[mark][1]} on ${shortDay(day)}`]);
+  $('emType').replaceChildren(...types.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
+  $('emType').value = types.some(t => t[0] === want) ? want : types[0][0];
+  const [subject, body] = emailText(s, $('emType').value);
+  $('emSubject').value = subject;
+  $('emBody').value = emAuto = body;
+  $('emMsg').textContent = '';
+  emWas = { student: s.id, type: $('emType').value };
+}
+function openEmail(id, type) {
+  const marks = record().marks, groups = [['absent', 'Absent'], ['late', 'Late'], ['excused', 'Excused absence'], ['', 'Everyone else']];
+  $('emStudent').replaceChildren(...groups.map(([m, label]) => {
+    const g = el('optgroup');
+    g.label = m ? `${label} on ${shortDay(day)}` : label;
+    g.append(...active().filter(s => (['absent', 'late', 'excused'].includes(marks[s.id]) ? marks[s.id] : '') === m)
+      .sort((a, b) => a.name.localeCompare(b.name)).map(s => { const o = el('option', '', s.name); o.value = s.id; return o; }));
+    return g;
+  }).filter(g => g.children.length));
+  if (id) $('emStudent').value = id;
+  $('emFrom').value = data.teacher || '';
+  $('emTo').value = emStudent().email || '';
+  fillEmail(type);
+  $('emailDialog').showModal();
+}
+const keepEdits = () => $('emBody').value !== emAuto && !confirm('Replace the message you have edited?');
+$('email').onclick = () => openEmail();
+$('emStudent').onchange = () => {
+  if (keepEdits()) { $('emStudent').value = emWas.student; return; }
+  $('emTo').value = emStudent().email || '';
+  fillEmail();
+};
+$('emType').onchange = () => { if (keepEdits()) $('emType').value = emWas.type; else fillEmail($('emType').value); };
+$('emFrom').onchange = () => {
+  const old = signOff(data.teacher || ''), edited = $('emBody').value !== emAuto;
+  data.teacher = $('emFrom').value.trim();
+  save();
+  if ($('emBody').value.endsWith(old)) $('emBody').value = $('emBody').value.slice(0, -old.length) + signOff(data.teacher);
+  if (!edited) emAuto = $('emBody').value;
+};
+/* Check the form, remember the address, and return the finished email. */
+function readyEmail() {
+  const to = cleanEmails($('emTo').value);
+  const problem = !to ? 'Enter the parent\'s email address first, and check it is typed correctly.' : !$('emSubject').value.trim() ? 'Add a subject first.' : '';
+  $('emMsg').textContent = problem;
+  if (problem) { $(to ? 'emSubject' : 'emTo').focus(); return null; }
+  const s = emStudent();
+  if (s.email !== to) { s.email = to; save(); }
+  return { to: to.replace(/ /g, ''), subject: $('emSubject').value.trim(), body: $('emBody').value };
+}
+const encTo = to => to.split(',').map(encodeURIComponent).join(',');
+const mailtoUrl = m => `mailto:${encTo(m.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/\r?\n/g, '\r\n'))}`;
+const gmailUrl = m => `https://mail.google.com/mail/?view=cm&fs=1&to=${encTo(m.to)}&su=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+$('emOpen').onclick = () => { const m = readyEmail(); if (m) location.href = mailtoUrl(m); };
+$('emGmail').onclick = () => { const m = readyEmail(); if (m) window.open(gmailUrl(m), '_blank', 'noopener'); };
+$('emCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('emBody').value); $('emCopy').textContent = 'Copied'; }
+  catch (e) { $('emBody').select(); $('emMsg').textContent = 'Could not copy automatically. The message is selected, so press Command+C or Ctrl+C.'; return; }
+  setTimeout(() => $('emCopy').textContent = 'Copy message', 2000);
+};
+
+/* ---------- backup ---------- */
+$('backup').onclick = () => {
+  if (!canSave) return toast('The saved data could not be read, so there is nothing to back up.', 6000);
+  download(JSON.stringify(data, null, 2), 'application/json', `student-tracker-backup-${todayIso()}.json`);
+};
+$('restore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  let d = null;
+  try { d = JSON.parse(await f.text()); } catch (err) { /* handled below */ }
+  if (!valid(d)) return toast('That file is not a Student Tracker backup. Nothing was changed.', 6000);
+  if (!confirm('Replace everything in the tracker with this backup? What is here now will be lost.')) return;
+  data = d; canSave = true; picked = null; clearTyping(); save(); render();
+  toast('Backup restored.');
+};
+
+/* If the page stays open overnight, move on to the new day. */
+function checkDay() {
+  const t = todayIso();
+  if (t === knownToday || document.querySelector('dialog[open]')) return;
+  const wasToday = day === knownToday;
+  knownToday = t;
+  if (wasToday) goDay(t); else render();
+}
+addEventListener('focus', checkDay);
+document.addEventListener('visibilitychange', checkDay);
+setInterval(checkDay, 60000);
+/* Keep two open tabs in step. */
+addEventListener('storage', e => { if (e.key === KEY || e.key === null) { canSave = true; data = load(); render(); } });
+
+render();
+if (!canSave) toast('The saved data could not be read. It has been left untouched. Restore a backup to continue.', 12000);
+</script>
+</body>
+</html>
