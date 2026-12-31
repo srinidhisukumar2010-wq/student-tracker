@@ -5,11 +5,11 @@
 }
 
 #report {
-  margin-top: 18px;
+  margin-top: 24px;
 }
 
 #report h2 {
-  font-size: 1.3rem;
+  font-size: 1.6rem;
   margin: 0 0 4px;
 }
 
@@ -17,14 +17,15 @@
   font-size: 1.15rem;
   margin: 32px 0 10px;
   padding-bottom: 6px;
-  border-bottom: 2px solid var(--board);
+  border-bottom: 1px solid var(--line);
 }
 
 #report .sheet {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 12px 14px;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
   margin-bottom: 14px;
   overflow-x: auto;
   break-inside: avoid;
@@ -90,6 +91,7 @@
 
   #report .sheet {
     border-radius: 0;
+    box-shadow: none;
     overflow: visible;
   }
 

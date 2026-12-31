@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Student Tracker for Washington High School</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2034%2034%22%3E%3Crect%20width%3D%2234%22%20height%3D%2234%22%20rx%3D%229%22%20fill%3D%22%232747e8%22%2F%3E%3Cg%20fill%3D%22%23fff%22%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%227.5%22%20height%3D%227.5%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%2218.5%22%20y%3D%228%22%20width%3D%227.5%22%20height%3D%227.5%22%20rx%3D%222%22%20opacity%3D%22.55%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2218.5%22%20width%3D%227.5%22%20height%3D%227.5%22%20rx%3D%222%22%20opacity%3D%22.55%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M18.8%2022.4l2.6%202.6%205-5.4%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/classroom.css">
 <link rel="stylesheet" href="css/dialogs.css">
@@ -12,7 +13,8 @@
 </head>
 <body>
 <header>
-  <h1>Student Tracker for Washington High School</h1>
+  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2747e8"/><g fill="#fff"><rect x="8" y="8" width="7.5" height="7.5" rx="2"/><rect x="18.5" y="8" width="7.5" height="7.5" rx="2" opacity=".55"/><rect x="8" y="18.5" width="7.5" height="7.5" rx="2" opacity=".55"/></g><path d="M18.8 22.4l2.6 2.6 5-5.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Student Tracker <span>for Washington High School</span></h1>
   <button id="chatOpen" aria-expanded="false" aria-controls="chat">Ask a question</button>
   <nav id="views" aria-label="Area">
     <button id="viewAttend">Attendance</button>
@@ -396,12 +398,21 @@ function render() {
     if (p) { $('studentName').value = p.name; $('studentEmail').value = p.email || ''; $('unseat').disabled = !p.seat; }
   }
 
-  const board = [el('strong', '', c.name)];
-  if (editing) board.push(el('span', '', `${list.length} student${list.length === 1 ? '' : 's'}`));
+  const heading = el('div', 'title'), board = [heading];
+  const stat = (num, word) => { const e = el('span', 'stat'); e.append(el('b', '', num), ' ' + word); return e; };
+  heading.append(el('strong', '', c.name), el('span', '', editing ? 'Seats and students' : niceDay(day)));
+  if (editing) board.push(stat(list.length, list.length === 1 ? 'student' : 'students'));
   else {
-    board.push(el('span', '', niceDay(day)));
-    board.push(el('span', '', r.submitted ? `${n.present} present, ${absentText(n)}, ${n.late} late`
-      : `Attendance not submitted${n.absent || n.late ? `: ${absentText(n)}, ${n.late} late so far` : ''}`));
+    if (!r.submitted) board.push(el('span', 'pending', 'Attendance not submitted'));
+    else board.push(stat(n.present, 'present'));
+    if (r.submitted || n.absent || n.late) board.push(stat(n.absent, 'absent' + (n.excused ? ` (${n.excused} excused)` : '')), stat(n.late, 'late'));
+    if (r.submitted) {
+      const meter = el('span', 'meter');
+      meter.setAttribute('aria-hidden', 'true');
+      for (const [k, v] of [['present', n.present], ['late', n.late], ['excused', n.excused], ['absent', n.absent - n.excused]])
+        if (v) { const i = el('i', k); i.style.flexGrow = v; meter.append(i); }
+      board.push(meter);
+    }
   }
   board.push(el('span', 'where', 'Front of the room'));
   $('board').replaceChildren(...board);

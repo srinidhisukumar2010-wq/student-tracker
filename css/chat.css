@@ -11,8 +11,8 @@
   flex-direction: column;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 16px 48px #0004;
+  border-radius: 18px;
+  box-shadow: 0 24px 64px #12172b47;
   overflow: hidden;
 }
 
@@ -31,6 +31,7 @@
 }
 
 #chatHead button {
+  color: inherit;
   background: none;
   border-color: #ffffff66;
   padding: 4px 10px;
@@ -52,14 +53,15 @@
   max-width: 92%;
   margin-bottom: 12px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--page);
   overflow-wrap: anywhere;
 }
 
 .msg.me {
   margin-left: auto;
-  background: var(--excused-bg);
+  background: var(--accent);
+  color: #fff;
 }
 
 .msg p {
@@ -95,6 +97,10 @@
 #chatInput {
   flex: 1;
   min-width: 0;
+}
+
+#chatHead button:hover {
+  background: #ffffff1f;
 }
 
 @media print {

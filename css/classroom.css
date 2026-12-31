@@ -1,13 +1,14 @@
 /* The seating chart, desks and the absent-name box. */
 
-.editing #board {
-  background: #3a4656;
+/* Typing who is absent */
+#typeBar label {
+  font-weight: 600;
 }
 
 .typebox {
   position: relative;
   flex: 1 1 280px;
-  max-width: 460px;
+  max-width: 480px;
 }
 
 .typebox input {
@@ -20,188 +21,38 @@
   top: 100%;
   left: 0;
   right: 0;
-  margin: 4px 0 0;
-  padding: 4px;
+  margin: 6px 0 0;
+  padding: 6px;
   list-style: none;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  box-shadow: 0 8px 22px #0003;
+  border-radius: 12px;
+  box-shadow: 0 14px 36px #12172b2e;
 }
 
 #suggest li {
-  padding: 7px 9px;
-  border-radius: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
   cursor: pointer;
 }
 
 #suggest li:hover,
 #suggest li[aria-selected="true"] {
-  background: #dfe7e1;
+  background: var(--accent-bg);
 }
 
 #typeMsg {
-  min-height: 1.45em;
-  margin: -6px 0 8px;
-  color: var(--absent);
-}
-
-#board {
-  background: var(--board);
-  color: var(--chalk);
-  border-radius: 8px;
-  padding: 14px 20px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 24px;
-  margin-bottom: 22px;
-}
-
-#board strong {
-  font-size: 1.3rem;
-  overflow-wrap: anywhere;
-}
-
-#board .where {
-  margin-left: auto;
-  opacity: .85;
+  min-height: 1.4em;
+  margin: -10px 0 0;
   font-size: .9rem;
-}
-
-.scroll {
-  overflow-x: auto;
-  padding: 4px;
-  margin: 0 -4px;
-}
-
-#room {
-  display: grid;
-  gap: 12px;
-}
-
-.seat {
-  min-height: 82px;
-  border-radius: 9px;
-}
-
-.empty {
-  width: 100%;
-  border: 1px dashed transparent;
-  background: none;
-  padding: 0;
-  color: var(--soft);
-  font-size: .85rem;
-}
-
-.editing .empty {
-  border-color: #9aa69f;
-}
-
-.desk {
-  width: 100%;
-  padding: 8px;
-  background: var(--card);
-  border: 2px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  text-align: center;
-  line-height: 1.2;
-}
-
-.desk .name {
-  overflow-wrap: anywhere;
-  font-weight: 600;
-}
-
-.desk .mark {
-  font-size: 1.35rem;
-  font-weight: 800;
-  line-height: 1;
-  min-height: 1em;
-}
-
-.desk .word {
-  font-size: .8rem;
-  color: var(--soft);
-}
-
-.desk.present {
-  background: var(--present-bg);
-  border-color: var(--present);
-}
-
-.desk.present :is(.mark, .word) {
-  color: var(--present);
-}
-
-.desk.absent {
-  background: var(--absent-bg);
-  border-color: var(--absent);
-}
-
-.desk.absent :is(.mark, .word) {
   color: var(--absent);
-}
-
-.desk.excused {
-  background: var(--excused-bg);
-  border-color: var(--excused);
-}
-
-.desk.excused :is(.mark, .word) {
-  color: var(--excused);
-}
-
-.desk.late {
-  background: var(--late-bg);
-  border-color: var(--late);
-}
-
-.desk.late :is(.mark, .word) {
-  color: var(--late);
-}
-
-.editing .desk {
-  cursor: grab;
-}
-
-.desk.picked {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px #1f5fc444;
-}
-
-.over {
-  outline: 3px solid var(--focus);
-}
-
-#tray {
-  margin: 24px 0;
-  padding: 14px;
-  border: 1px dashed #9aa69f;
-  border-radius: 9px;
-}
-
-#trayList {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-}
-
-#blank {
-  text-align: center;
-  padding: 40px 0;
 }
 
 #submit {
   padding: 10px 20px;
 }
 
-.desk .total {
-  font-size: .78rem;
+#finishNote {
   color: var(--soft);
 }
 
@@ -212,8 +63,279 @@
   font-weight: 700;
 }
 
+/* Banner at the front of the room */
+#board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 32px;
+  margin: 20px 0;
+  padding: 20px 24px 12px;
+  background: var(--board);
+  color: var(--chalk);
+  border-radius: var(--radius);
+  box-shadow: 0 14px 34px #12172b2e;
+}
+
+#board .title {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+#board strong {
+  display: block;
+  font-size: 1.55rem;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+#board .title span,
+#board .where {
+  color: #b4bcd6;
+}
+
+#board .stat b {
+  margin-right: 3px;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+#board .stat {
+  color: #d5dbee;
+}
+
+#board .stat b {
+  color: #fff;
+}
+
+#board .pending {
+  padding: 5px 12px;
+  border: 1px solid #56608a;
+  border-radius: 99px;
+  font-weight: 600;
+}
+
+#board .meter {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 3px;
+  height: 6px;
+}
+
+#board .meter i {
+  border-radius: 99px;
+}
+
+#board .meter .present {
+  background: #35d08d;
+}
+
+#board .meter .late {
+  background: #ffbe4d;
+}
+
+#board .meter .excused {
+  background: #a68bff;
+}
+
+#board .meter .absent {
+  background: #ff6b74;
+}
+
+#board .where {
+  flex: 1 0 100%;
+  text-align: center;
+  font-size: .84rem;
+}
+
+/* Desks */
+.scroll {
+  margin: 0 -4px;
+  padding: 4px;
+  overflow-x: auto;
+}
+
+#room {
+  display: grid;
+  gap: 12px;
+}
+
+.seat {
+  min-height: 112px;
+  border-radius: 14px;
+}
+
+.empty {
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 1px dashed transparent;
+  color: var(--soft);
+  font-size: .86rem;
+}
+
+.editing .empty {
+  min-height: 84px;
+  border-color: #b3bacd;
+}
+
+.desk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  text-align: center;
+  line-height: 1.25;
+}
+
+.desk:hover:not(:disabled) {
+  box-shadow: 0 2px 4px #12172b12, 0 12px 26px #12172b1f;
+}
+
+.editing .desk {
+  min-height: 84px;
+  cursor: grab;
+}
+
+.desk .name {
+  font-weight: 600;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+
+.desk .mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 3px 0 1px;
+  border: 2px dashed #b3bacd;
+  border-radius: 50%;
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.desk .word {
+  color: var(--soft);
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+.desk .total {
+  color: var(--soft);
+  font-size: .78rem;
+  font-weight: 400;
+}
+
 .desk .flag {
   font-size: .78rem;
   font-weight: 700;
-  color: var(--ink);
+}
+
+.desk.present,
+.desk.present:hover {
+  background: var(--present-bg);
+  border-color: #b5e3cd;
+}
+
+.desk.absent,
+.desk.absent:hover {
+  background: var(--absent-bg);
+  border-color: #f3b3b7;
+}
+
+.desk.excused,
+.desk.excused:hover {
+  background: var(--excused-bg);
+  border-color: #cdbef3;
+}
+
+.desk.late,
+.desk.late:hover {
+  background: var(--late-bg);
+  border-color: #efcf8f;
+}
+
+.desk.present .mark {
+  background: var(--present);
+  border: 0;
+}
+
+.desk.absent .mark {
+  background: var(--absent);
+  border: 0;
+}
+
+.desk.excused .mark {
+  background: var(--excused);
+  border: 0;
+}
+
+.desk.late .mark {
+  background: var(--late);
+  border: 0;
+}
+
+.desk.present .word {
+  color: var(--present);
+}
+
+.desk.absent .word {
+  color: var(--absent);
+}
+
+.desk.excused .word {
+  color: var(--excused);
+}
+
+.desk.late .word {
+  color: var(--late);
+}
+
+.desk.picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #2747e833;
+}
+
+.over {
+  outline: 3px solid var(--focus);
+}
+
+/* Students without a desk, and classes without students */
+#tray {
+  margin: 20px 0;
+  padding: 18px 20px;
+  border: 1px dashed #b3bacd;
+  border-radius: var(--radius);
+}
+
+#trayList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+#blank {
+  padding: 56px 24px;
+  background: var(--card);
+  border: 1px dashed #b3bacd;
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+#blank p {
+  max-width: 420px;
+  margin: 0 auto 18px;
+  color: var(--soft);
 }

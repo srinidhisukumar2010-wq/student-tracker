@@ -64,14 +64,15 @@
 dialog {
   width: min(520px, calc(100vw - 32px));
   border: 0;
-  border-radius: 12px;
-  padding: 22px;
+  border-radius: 20px;
+  padding: 26px;
   color: inherit;
-  box-shadow: 0 20px 60px #0005;
+  box-shadow: 0 30px 80px #12172b59;
 }
 
 dialog::backdrop {
-  background: #14201b88;
+  background: #12172b80;
+  backdrop-filter: blur(3px);
 }
 
 dialog textarea {
